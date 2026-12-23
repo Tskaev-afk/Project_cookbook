@@ -1,34 +1,26 @@
-
 import 'package:flutter/material.dart';
 
 void main() {
   runApp(const CookBookApp());
 }
 
-const Color ink = Color(0xFF171717);
-const Color muted = Color(0xFF858585);
-const Color paper = Color(0xFFFFFFFF);
-const Color line = Color(0xFFEEEEEE);
-
 class Recipe {
-  String title;
-  String category;
-  String emoji;
-  int minutes;
-  List<String> ingredients;
-  String instructions;
-  bool isFavorite;
-  bool isMine;
+  final String id;
+  final String title;
+  final String category;
+  final String image;
+  final String description;
+  final List<String> ingredients;
+  final List<String> steps;
 
   Recipe({
+    required this.id,
     required this.title,
     required this.category,
-    required this.emoji,
-    required this.minutes,
+    required this.image,
+    required this.description,
     required this.ingredients,
-    required this.instructions,
-    this.isFavorite = false,
-    this.isMine = false,
+    required this.steps,
   });
 }
 
@@ -39,684 +31,432 @@ class ShoppingItem {
   ShoppingItem(this.name, {this.checked = false});
 }
 
-class CookBookApp extends StatelessWidget {
+final List<Recipe> initialRecipes = [
+  Recipe(
+    id: '1',
+    title: 'Панкейки',
+    category: 'Завтраки',
+    image: 'https://images.unsplash.com/photo-1528207776546-365bb710ee93?w=800',
+    description: 'Пышные и нежные панкейки для вкусного завтрака.',
+    ingredients: [
+      'Молоко — 200 мл',
+      'Мука — 150 г',
+      'Яйцо — 1 шт.',
+      'Сахар — 2 ст. л.',
+    ],
+    steps: [
+      'Смешайте яйцо, молоко и сахар.',
+      'Добавьте муку.',
+      'Перемешайте тесто.',
+      'Приготовьте панкейки на сковороде.',
+    ],
+  ),
+  Recipe(
+    id: '2',
+    title: 'Паста с сыром',
+    category: 'Обед',
+    image: 'https://images.unsplash.com/photo-1473093295043-cdd812d0e601?w=800',
+    description: 'Вкусная паста с нежным сырным соусом.',
+    ingredients: ['Макароны — 200 г', 'Сыр — 100 г', 'Молоко — 100 мл'],
+    steps: [
+      'Отварите макароны.',
+      'Нагрейте молоко.',
+      'Добавьте сыр.',
+      'Смешайте соус с макаронами.',
+    ],
+  ),
+  Recipe(
+    id: '3',
+    title: 'Сырники',
+    category: 'Завтраки',
+    image: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=800',
+    description: 'Домашние сырники из творога.',
+    ingredients: [
+      'Творог — 300 г',
+      'Яйцо — 1 шт.',
+      'Мука — 3 ст. л.',
+      'Сахар — 2 ст. л.',
+    ],
+    steps: [
+      'Разомните творог.',
+      'Добавьте яйцо, сахар и муку.',
+      'Сформируйте сырники.',
+      'Приготовьте до золотистой корочки.',
+    ],
+  ),
+  Recipe(
+    id: '4',
+    title: 'Овощной салат',
+    category: 'Обед',
+    image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=800',
+    description: 'Свежий и лёгкий салат из овощей.',
+    ingredients: [
+      'Огурец — 1 шт.',
+      'Помидор — 2 шт.',
+      'Зелень',
+      'Оливковое масло',
+    ],
+    steps: [
+      'Нарежьте овощи.',
+      'Добавьте зелень.',
+      'Заправьте маслом.',
+      'Перемешайте салат.',
+    ],
+  ),
+  Recipe(
+    id: '5',
+    title: 'Шоколадный кекс',
+    category: 'Десерты',
+    image: 'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?w=800',
+    description: 'Нежный шоколадный десерт.',
+    ingredients: [
+      'Мука — 150 г',
+      'Какао — 2 ст. л.',
+      'Сахар — 100 г',
+      'Яйца — 2 шт.',
+    ],
+    steps: [
+      'Смешайте сухие ингредиенты.',
+      'Добавьте яйца.',
+      'Перемешайте тесто.',
+      'Выпекайте до готовности.',
+    ],
+  ),
+  Recipe(
+    id: '6',
+    title: 'Фруктовый смузи',
+    category: 'Напитки',
+    image: 'https://images.unsplash.com/photo-1502741224143-90386d7f8c82?w=800',
+    description: 'Освежающий фруктовый напиток.',
+    ingredients: ['Банан — 1 шт.', 'Молоко — 200 мл', 'Йогурт — 100 г'],
+    steps: [
+      'Очистите банан.',
+      'Нарежьте фрукты.',
+      'Добавьте молоко и йогурт.',
+      'Взбейте блендером.',
+    ],
+  ),
+];
+
+class CookBookApp extends StatefulWidget {
   const CookBookApp({super.key});
 
   @override
+  State<CookBookApp> createState() => _CookBookAppState();
+}
+
+class _CookBookAppState extends State<CookBookApp> {
+  final List<Recipe> recipes = [...initialRecipes];
+  final Set<String> favorites = {};
+  final List<ShoppingItem> shopping = [];
+
+  int selectedIndex = 0;
+
+  void toggleFavorite(String id) {
+    setState(() {
+      if (favorites.contains(id)) {
+        favorites.remove(id);
+      } else {
+        favorites.add(id);
+      }
+    });
+  }
+
+  void addShopping(String name) {
+    if (name.trim().isEmpty) return;
+    setState(() => shopping.add(ShoppingItem(name.trim())));
+  }
+
+  void addIngredients(List<String> ingredients) {
+    setState(() {
+      for (final item in ingredients) {
+        shopping.add(ShoppingItem(item));
+      }
+    });
+  }
+
+  void addRecipe(Recipe recipe) {
+    setState(() => recipes.add(recipe));
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final pages = [
+      HomePage(
+        recipes: recipes,
+        favorites: favorites,
+        onFavorite: toggleFavorite,
+        onShopping: addIngredients,
+      ),
+      FavoritesPage(
+        recipes: recipes,
+        favorites: favorites,
+        onFavorite: toggleFavorite,
+        onShopping: addIngredients,
+      ),
+      ShoppingPage(
+        items: shopping,
+        onAdd: addShopping,
+        onToggle: (index) {
+          setState(() => shopping[index].checked = !shopping[index].checked);
+        },
+        onDelete: (index) {
+          setState(() => shopping.removeAt(index));
+        },
+      ),
+    ];
+
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'CookBook',
       theme: ThemeData(
         useMaterial3: true,
-        scaffoldBackgroundColor: paper,
+        scaffoldBackgroundColor: Colors.white,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: ink,
-          surface: paper,
+          seedColor: Colors.black,
+          surface: Colors.white,
         ),
-        fontFamily: 'Roboto',
       ),
-      home: const HomePage(),
+      home: Scaffold(
+        body: IndexedStack(index: selectedIndex, children: pages),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: selectedIndex,
+          backgroundColor: Colors.white,
+          indicatorColor: Colors.grey.shade200,
+          onDestinationSelected: (index) {
+            setState(() => selectedIndex = index);
+          },
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
+              label: 'Главная',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.favorite_border),
+              selectedIcon: Icon(Icons.favorite),
+              label: 'Избранное',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.shopping_bag_outlined),
+              selectedIcon: Icon(Icons.shopping_bag),
+              label: 'Покупки',
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  final List<Recipe> recipes;
+  final Set<String> favorites;
+  final Function(String) onFavorite;
+  final Function(List<String>) onShopping;
+
+  const HomePage({
+    super.key,
+    required this.recipes,
+    required this.favorites,
+    required this.onFavorite,
+    required this.onShopping,
+  });
 
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
-  int tab = 0;
-  String category = 'Все';
   String search = '';
+  String category = 'Все';
 
-  final searchController = TextEditingController();
-
-  final List<String> categories = [
-    'Все',
-    'Завтраки',
-    'Обеды',
-    'Ужины',
-    'Десерты',
-    'Напитки',
-  ];
-
-  final List<Recipe> recipes = [
-    Recipe(
-      title: 'Панкейки',
-      category: 'Завтраки',
-      emoji: '🥞',
-      minutes: 20,
-      ingredients: [
-        '2 яйца',
-        '200 мл молока',
-        '150 г муки',
-        '2 ст. л. сахара',
-        '1 ч. л. разрыхлителя',
-        'Щепотка соли',
-      ],
-      instructions:
-          '1. Смешай яйца, молоко и сахар.\n\n'
-          '2. Добавь муку, соль и разрыхлитель.\n\n'
-          '3. Перемешай до однородной массы.\n\n'
-          '4. Обжаривай небольшие панкейки на сковороде с двух сторон.',
-    ),
-    Recipe(
-      title: 'Паста с томатами',
-      category: 'Обеды',
-      emoji: '🍝',
-      minutes: 25,
-      ingredients: [
-        '200 г пасты',
-        '2 помидора',
-        '2 зубчика чеснока',
-        'Оливковое масло',
-        'Соль',
-        'Базилик',
-      ],
-      instructions:
-          '1. Отвари пасту до готовности.\n\n'
-          '2. Нарежь помидоры и чеснок.\n\n'
-          '3. Обжарь чеснок на масле, добавь помидоры.\n\n'
-          '4. Добавь пасту и перемешай с соусом.\n\n'
-          '5. Укрась базиликом.',
-    ),
-    Recipe(
-      title: 'Сырники',
-      category: 'Завтраки',
-      emoji: '🧀',
-      minutes: 30,
-      ingredients: [
-        '400 г творога',
-        '1 яйцо',
-        '3 ст. л. муки',
-        '2 ст. л. сахара',
-        'Ваниль',
-      ],
-      instructions:
-          '1. Разомни творог вилкой.\n\n'
-          '2. Добавь яйцо, сахар и муку.\n\n'
-          '3. Сформируй небольшие сырники.\n\n'
-          '4. Обжарь на сковороде до золотистой корочки.',
-    ),
-    Recipe(
-      title: 'Овощной салат',
-      category: 'Ужины',
-      emoji: '🥗',
-      minutes: 15,
-      ingredients: [
-        '2 огурца',
-        '2 помидора',
-        '1 болгарский перец',
-        'Оливковое масло',
-        'Соль',
-      ],
-      instructions:
-          '1. Нарежь все овощи.\n\n'
-          '2. Смешай в большой миске.\n\n'
-          '3. Добавь масло и соль.\n\n'
-          '4. Аккуратно перемешай.',
-    ),
-    Recipe(
-      title: 'Шоколадный кекс',
-      category: 'Десерты',
-      emoji: '🍫',
-      minutes: 40,
-      ingredients: [
-        '150 г муки',
-        '100 г сахара',
-        '2 яйца',
-        '100 мл молока',
-        '30 г какао',
-        '1 ч. л. разрыхлителя',
-      ],
-      instructions:
-          '1. Смешай сухие ингредиенты.\n\n'
-          '2. Добавь яйца и молоко.\n\n'
-          '3. Перемешай тесто.\n\n'
-          '4. Перелей в форму и выпекай до готовности.',
-    ),
-    Recipe(
-      title: 'Клубничный смузи',
-      category: 'Напитки',
-      emoji: '🍓',
-      minutes: 5,
-      ingredients: [
-        '150 г клубники',
-        '1 банан',
-        '200 мл молока',
-        'Мёд по вкусу',
-      ],
-      instructions:
-          '1. Помой клубнику.\n\n'
-          '2. Нарежь банан.\n\n'
-          '3. Положи всё в блендер.\n\n'
-          '4. Добавь молоко и взбей до однородности.',
-    ),
-  ];
-
-  final List<ShoppingItem> shopping = [];
-
-  List<Recipe> get visibleRecipes {
-    return recipes.where((r) {
-      final matchesSearch =
-          r.title.toLowerCase().contains(search.toLowerCase());
-
-      final matchesCategory =
-          category == 'Все' || r.category == category;
-
-      final matchesTab = tab != 1 || r.isFavorite;
-
-      return matchesSearch && matchesCategory && matchesTab;
-    }).toList();
-  }
+  final categories = ['Все', 'Завтраки', 'Обед', 'Десерты', 'Напитки'];
 
   @override
-  void dispose() {
-    searchController.dispose();
-    super.dispose();
-  }
+  Widget build(BuildContext context) {
+    final filtered = widget.recipes.where((recipe) {
+      final matchesSearch = recipe.title.toLowerCase().contains(
+        search.toLowerCase(),
+      );
+      final matchesCategory = category == 'Все' || recipe.category == category;
+      return matchesSearch && matchesCategory;
+    }).toList();
 
-  void toggleFavorite(Recipe recipe) {
-    setState(() {
-      recipe.isFavorite = !recipe.isFavorite;
-    });
-  }
-
-  void addIngredients(Recipe recipe) {
-    setState(() {
-      for (final ingredient in recipe.ingredients) {
-        final exists = shopping.any(
-          (item) => item.name.toLowerCase() ==
-              ingredient.toLowerCase(),
-        );
-
-        if (!exists) {
-          shopping.add(ShoppingItem(ingredient));
-        }
-      }
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Ингредиенты добавлены в покупки'),
-        duration: Duration(seconds: 2),
-      ),
-    );
-  }
-
-  void showRecipe(Recipe recipe) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: paper,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(24),
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        title: const Text(
+          'CookBook',
+          style: TextStyle(fontWeight: FontWeight.bold),
         ),
-      ),
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, updateSheet) {
-            return DraggableScrollableSheet(
-              expand: false,
-              initialChildSize: 0.85,
-              maxChildSize: 0.95,
-              minChildSize: 0.55,
-              builder: (context, controller) {
-                return ListView(
-                  controller: controller,
-                  padding: const EdgeInsets.all(24),
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: line,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 25),
-                    Center(
-                      child: Text(
-                        recipe.emoji,
-                        style: const TextStyle(fontSize: 76),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    Text(
-                      recipe.title,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 30,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Center(
-                      child: Text(
-                        '${recipe.category}  ·  ${recipe.minutes} минут',
-                        style: const TextStyle(color: muted),
-                      ),
-                    ),
-                    const SizedBox(height: 28),
-                    const Text(
-                      'ИНГРЕДИЕНТЫ',
-                      style: TextStyle(
-                        fontSize: 13,
-                        letterSpacing: 1.5,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    ...recipe.ingredients.map(
-                      (item) => Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 7),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.circle,
-                              size: 7,
-                              color: ink,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(child: Text(item)),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 25),
-                    const Text(
-                      'ПРИГОТОВЛЕНИЕ',
-                      style: TextStyle(
-                        fontSize: 13,
-                        letterSpacing: 1.5,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      recipe.instructions,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        height: 1.8,
-                        color: Color(0xFF444444),
-                      ),
-                    ),
-                    const SizedBox(height: 28),
-                    SizedBox(
-                      height: 52,
-                      child: ElevatedButton.icon(
-                        onPressed: () {
-                          addIngredients(recipe);
-                          Navigator.pop(context);
-                        },
-                        icon: const Icon(Icons.shopping_bag_outlined),
-                        label: const Text('Добавить в список покупок'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: ink,
-                          foregroundColor: paper,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 30),
-                  ],
-                );
-              },
-            );
-          },
-        );
-      },
-    );
-  }
-
-  void addRecipe() {
-    final titleController = TextEditingController();
-    final ingredientsController = TextEditingController();
-    final instructionsController = TextEditingController();
-    final minutesController = TextEditingController(text: '20');
-
-    String selectedCategory = 'Завтраки';
-    String selectedEmoji = '🍽️';
-
-    final emojis = ['🍽️', '🍳', '🥗', '🍝', '🍰', '🍓', '🍕', '🥑'];
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, updateDialog) {
-            return AlertDialog(
-              backgroundColor: paper,
-              title: const Text(
-                'Новый рецепт',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-              content: SizedBox(
-                width: 400,
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      TextField(
-                        controller: titleController,
-                        decoration: const InputDecoration(
-                          labelText: 'Название блюда',
-                          border: OutlineInputBorder(),
-                        ),
-                      ),
-                      const SizedBox(height: 15),
-                      DropdownButtonFormField<String>(
-                        value: selectedCategory,
-                        decoration: const InputDecoration(
-                          labelText: 'Категория',
-                          border: OutlineInputBorder(),
-                        ),
-                        items: categories
-                            .where((c) => c != 'Все')
-                            .map((c) => DropdownMenuItem(
-                                  value: c,
-                                  child: Text(c),
-                                ))
-                            .toList(),
-                        onChanged: (value) {
-                          if (value != null) {
-                            updateDialog(() {
-                              selectedCategory = value;
-                            });
-                          }
-                        },
-                      ),
-                      const SizedBox(height: 15),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          'Иконка блюда',
-                          style: TextStyle(color: muted),
-                        ),
-                      ),
-                      Wrap(
-                        spacing: 8,
-                        children: emojis.map((emoji) {
-                          return ChoiceChip(
-                            label: Text(
-                              emoji,
-                              style: const TextStyle(fontSize: 20),
-                            ),
-                            selected: selectedEmoji == emoji,
-                            onSelected: (_) {
-                              updateDialog(() {
-                                selectedEmoji = emoji;
-                              });
-                            },
-                          );
-                        }).toList(),
-                      ),
-                      const SizedBox(height: 15),
-                      TextField(
-                        controller: minutesController,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Время приготовления (мин)',
-                          border: OutlineInputBorder(),
-                        ),
-                      ),
-                      const SizedBox(height: 15),
-                      TextField(
-                        controller: ingredientsController,
-                        maxLines: 4,
-                        decoration: const InputDecoration(
-                          labelText: 'Ингредиенты',
-                          hintText: 'Мука, яйца, молоко...',
-                          helperText: 'Разделяй ингредиенты запятыми',
-                          border: OutlineInputBorder(),
-                        ),
-                      ),
-                      const SizedBox(height: 15),
-                      TextField(
-                        controller: instructionsController,
-                        maxLines: 5,
-                        decoration: const InputDecoration(
-                          labelText: 'Приготовление',
-                          border: OutlineInputBorder(),
-                        ),
-                      ),
-                    ],
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.add),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => AddRecipePage(
+                    onSave: (recipe) {
+                      widget.recipes.add(recipe);
+                      setState(() {});
+                    },
                   ),
                 ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text(
-                    'Отмена',
-                    style: TextStyle(color: muted),
-                  ),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    final ingredients = ingredientsController.text
-                        .split(',')
-                        .map((s) => s.trim())
-                        .where((s) => s.isNotEmpty)
-                        .toList();
-
-                    final minutes =
-                        int.tryParse(minutesController.text) ?? 20;
-
-                    if (titleController.text.trim().isEmpty ||
-                        ingredients.isEmpty ||
-                        instructionsController.text.trim().isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Заполни название, ингредиенты и рецепт'),
-                        ),
-                      );
-                      return;
-                    }
-
-                    setState(() {
-                      recipes.insert(
-                        0,
-                        Recipe(
-                          title: titleController.text.trim(),
-                          category: selectedCategory,
-                          emoji: selectedEmoji,
-                          minutes: minutes > 0 ? minutes : 20,
-                          ingredients: ingredients,
-                          instructions:
-                              instructionsController.text.trim(),
-                          isMine: true,
-                        ),
-                      );
-
-                      tab = 0;
-                      category = 'Все';
-                      search = '';
-                      searchController.clear();
-                    });
-
-                    Navigator.pop(dialogContext);
-                    ScaffoldMessenger.of(this.context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Твой рецепт сохранён!'),
-                      ),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: ink,
-                    foregroundColor: paper,
-                  ),
-                  child: const Text('Сохранить'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    ).then((_) {
-      titleController.dispose();
-      ingredientsController.dispose();
-      instructionsController.dispose();
-      minutesController.dispose();
-    });
-  }
-
-  void addShoppingItem() {
-    final controller = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: paper,
-          title: const Text('Добавить покупку'),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            decoration: const InputDecoration(
-              hintText: 'Например, молоко',
-              border: OutlineInputBorder(),
-            ),
-            onSubmitted: (_) {
-              final value = controller.text.trim();
-              if (value.isNotEmpty) {
-                setState(() {
-                  shopping.add(ShoppingItem(value));
-                });
-                Navigator.pop(dialogContext);
-              }
+              );
             },
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Отмена'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                final value = controller.text.trim();
-                if (value.isNotEmpty) {
-                  setState(() {
-                    shopping.add(ShoppingItem(value));
-                  });
-                }
-                Navigator.pop(dialogContext);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: ink,
-                foregroundColor: paper,
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Text(
+            'Что приготовим сегодня?',
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 18),
+          TextField(
+            onChanged: (value) => setState(() => search = value),
+            decoration: InputDecoration(
+              hintText: 'Найти рецепт...',
+              prefixIcon: const Icon(Icons.search),
+              filled: true,
+              fillColor: Colors.grey.shade100,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide.none,
               ),
-              child: const Text('Добавить'),
             ),
-          ],
-        );
-      },
-    ).then((_) => controller.dispose());
+          ),
+          const SizedBox(height: 22),
+          const Text(
+            'Категории',
+            style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 10),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: categories.map((item) {
+                final selected = category == item;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(item),
+                    selected: selected,
+                    selectedColor: Colors.black,
+                    labelStyle: TextStyle(
+                      color: selected ? Colors.white : Colors.black,
+                    ),
+                    onSelected: (_) => setState(() => category = item),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          const SizedBox(height: 22),
+          const Text(
+            'Все рецепты',
+            style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 12),
+          if (filtered.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(25),
+              child: Center(child: Text('Ничего не найдено')),
+            ),
+          ...filtered.map(
+            (recipe) => RecipeCard(
+              recipe: recipe,
+              isFavorite: widget.favorites.contains(recipe.id),
+              onFavorite: () => widget.onFavorite(recipe.id),
+              onTap: () => openRecipe(context, recipe),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
-  Widget recipeCard(Recipe recipe) {
-    return InkWell(
-      onTap: () => showRecipe(recipe),
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        decoration: BoxDecoration(
-          border: Border.all(color: line),
-          borderRadius: BorderRadius.circular(16),
+  void openRecipe(BuildContext context, Recipe recipe) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RecipePage(
+          recipe: recipe,
+          isFavorite: widget.favorites.contains(recipe.id),
+          onFavorite: () => widget.onFavorite(recipe.id),
+          onShopping: () => widget.onShopping(recipe.ingredients),
         ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      ),
+    );
+  }
+}
+
+class RecipeCard extends StatelessWidget {
+  final Recipe recipe;
+  final bool isFavorite;
+  final VoidCallback onFavorite;
+  final VoidCallback onTap;
+
+  const RecipeCard({
+    super.key,
+    required this.recipe,
+    required this.isFavorite,
+    required this.onFavorite,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      color: Colors.white,
+      elevation: 1,
+      margin: const EdgeInsets.only(bottom: 14),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Row(
           children: [
-            Container(
-              height: 125,
-              width: double.infinity,
-              color: const Color(0xFFF6F6F6),
-              child: Stack(
-                children: [
-                  Center(
-                    child: Text(
-                      recipe.emoji,
-                      style: const TextStyle(fontSize: 58),
-                    ),
-                  ),
-                  Positioned(
-                    right: 8,
-                    top: 8,
-                    child: Container(
-                      decoration: const BoxDecoration(
-                        color: paper,
-                        shape: BoxShape.circle,
-                      ),
-                      child: IconButton(
-                        visualDensity: VisualDensity.compact,
-                        icon: Icon(
-                          recipe.isFavorite
-                              ? Icons.favorite
-                              : Icons.favorite_border,
-                          color: recipe.isFavorite ? Colors.red : ink,
-                        ),
-                        onPressed: () => toggleFavorite(recipe),
+            RecipeImage(url: recipe.image, width: 112, height: 112),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      recipe.title,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
                       ),
                     ),
-                  ),
-                  if (recipe.isMine)
-                    Positioned(
-                      left: 8,
-                      top: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: ink,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: const Text(
-                          'МОЙ РЕЦЕПТ',
-                          style: TextStyle(
-                            color: paper,
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
+                    const SizedBox(height: 6),
+                    Text(
+                      recipe.category,
+                      style: TextStyle(color: Colors.grey.shade600),
                     ),
-                ],
+                    const SizedBox(height: 6),
+                    Text(
+                      recipe.description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ],
+                ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    recipe.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 7),
-                  Text(
-                    '${recipe.category} · ${recipe.minutes} мин.',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: muted,
-                    ),
-                  ),
-                ],
+            IconButton(
+              onPressed: onFavorite,
+              icon: Icon(
+                isFavorite ? Icons.favorite : Icons.favorite_border,
+                color: isFavorite ? Colors.black : Colors.grey,
               ),
             ),
           ],
@@ -724,368 +464,456 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
+}
 
-  Widget recipePage() {
-    final list = visibleRecipes;
+class RecipeImage extends StatelessWidget {
+  final String url;
+  final double width;
+  final double height;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'COOKBOOK',
-                        style: TextStyle(
-                          fontSize: 11,
-                          letterSpacing: 3,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      SizedBox(height: 7),
-                      Text(
-                        'Вкус начинается здесь.',
-                        style: TextStyle(
-                          fontSize: 23,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                  IconButton(
-                    onPressed: addRecipe,
-                    icon: const Icon(Icons.add_circle_outline, size: 30),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              TextField(
-                controller: searchController,
-                onChanged: (value) => setState(() => search = value),
-                decoration: InputDecoration(
-                  hintText: 'Найти рецепт...',
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: search.isNotEmpty
-                      ? IconButton(
-                          onPressed: () {
-                            searchController.clear();
-                            setState(() => search = '');
-                          },
-                          icon: const Icon(Icons.close),
-                        )
-                      : null,
-                  filled: true,
-                  fillColor: const Color(0xFFF6F6F6),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(13),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              const Text(
-                'КАТЕГОРИИ',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.5,
-                ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 40,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: categories.length,
-                  separatorBuilder: (_, __) =>
-                      const SizedBox(width: 8),
-                  itemBuilder: (context, index) {
-                    final item = categories[index];
-                    final selected = category == item;
+  const RecipeImage({
+    super.key,
+    required this.url,
+    required this.width,
+    required this.height,
+  });
 
-                    return ChoiceChip(
-                      label: Text(item),
-                      selected: selected,
-                      onSelected: (_) {
-                        setState(() => category = item);
-                      },
-                      selectedColor: ink,
-                      backgroundColor: paper,
-                      side: BorderSide(
-                        color: selected ? ink : line,
-                      ),
-                      labelStyle: TextStyle(
-                        color: selected ? paper : ink,
-                        fontSize: 12,
-                      ),
-                      showCheckmark: false,
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                tab == 1 ? 'ИЗБРАННОЕ' : 'ВСЕ РЕЦЕПТЫ',
-                style: const TextStyle(
-                  fontSize: 11,
-                  letterSpacing: 1.5,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              Text(
-                '${list.length} рецептов',
-                style: const TextStyle(
-                  color: muted,
-                  fontSize: 12,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Expanded(
-          child: list.isEmpty
-              ? emptyState(
-                  'Рецепты не найдены',
-                  'Попробуй изменить поиск или категорию.',
-                  Icons.menu_book_outlined,
-                )
-              : GridView.builder(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                  gridDelegate:
-                      const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 230,
-                    mainAxisSpacing: 14,
-                    crossAxisSpacing: 14,
-                    mainAxisExtent: 210,
-                  ),
-                  itemCount: list.length,
-                  itemBuilder: (context, index) =>
-                      recipeCard(list[index]),
-                ),
-        ),
-      ],
+  @override
+  Widget build(BuildContext context) {
+    return Image.network(
+      url,
+      width: width,
+      height: height,
+      fit: BoxFit.cover,
+      loadingBuilder: (context, child, progress) {
+        if (progress == null) return child;
+        return SizedBox(
+          width: width,
+          height: height,
+          child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+        );
+      },
+      errorBuilder: (context, error, stackTrace) {
+        return Container(
+          width: width,
+          height: height,
+          color: Colors.grey.shade200,
+          child: const Icon(Icons.restaurant, size: 35),
+        );
+      },
     );
   }
+}
 
-  Widget shoppingPage() {
-    final done = shopping.where((item) => item.checked).length;
+class RecipePage extends StatelessWidget {
+  final Recipe recipe;
+  final bool isFavorite;
+  final VoidCallback onFavorite;
+  final VoidCallback onShopping;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 25, 20, 20),
-          child: Row(
+  const RecipePage({
+    super.key,
+    required this.recipe,
+    required this.isFavorite,
+    required this.onFavorite,
+    required this.onShopping,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        title: Text(recipe.title),
+        backgroundColor: Colors.white,
+        actions: [
+          IconButton(
+            onPressed: onFavorite,
+            icon: Icon(isFavorite ? Icons.favorite : Icons.favorite_border),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: RecipeImage(
+              url: recipe.image,
+              width: double.infinity,
+              height: 230,
+            ),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            recipe.title,
+            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          Text(recipe.description),
+          const SizedBox(height: 24),
+          Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'МОЙ СПИСОК',
-                    style: TextStyle(
-                      fontSize: 11,
-                      letterSpacing: 2,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    'Покупки',
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
+              const Text(
+                'Ингредиенты',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
-              IconButton(
-                onPressed: addShoppingItem,
-                icon: const Icon(Icons.add_circle_outline, size: 30),
+              TextButton(
+                onPressed: () {
+                  onShopping();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Добавлено в список покупок')),
+                  );
+                },
+                child: const Text('В покупки'),
               ),
             ],
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF6F6F6),
-              borderRadius: BorderRadius.circular(14),
+          ...recipe.ingredients.map(
+            (item) => ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.circle, size: 8),
+              title: Text(item),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Выполнено: $done из ${shopping.length}',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                TextButton(
-                  onPressed: () {
-                    setState(() {
-                      shopping.removeWhere((item) => item.checked);
-                    });
+          ),
+          const SizedBox(height: 20),
+          const Text(
+            'Приготовление',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 10),
+          ...recipe.steps.asMap().entries.map(
+            (entry) => ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: CircleAvatar(
+                backgroundColor: Colors.black,
+                foregroundColor: Colors.white,
+                child: Text('${entry.key + 1}'),
+              ),
+              title: Text(entry.value),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class FavoritesPage extends StatelessWidget {
+  final List<Recipe> recipes;
+  final Set<String> favorites;
+  final Function(String) onFavorite;
+  final Function(List<String>) onShopping;
+
+  const FavoritesPage({
+    super.key,
+    required this.recipes,
+    required this.favorites,
+    required this.onFavorite,
+    required this.onShopping,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final items = recipes
+        .where((recipe) => favorites.contains(recipe.id))
+        .toList();
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        title: const Text('Избранное'),
+        backgroundColor: Colors.white,
+      ),
+      body: items.isEmpty
+          ? const Center(child: Text('Здесь пока нет избранных рецептов'))
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: items.map((recipe) {
+                return RecipeCard(
+                  recipe: recipe,
+                  isFavorite: true,
+                  onFavorite: () => onFavorite(recipe.id),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => RecipePage(
+                          recipe: recipe,
+                          isFavorite: true,
+                          onFavorite: () => onFavorite(recipe.id),
+                          onShopping: () => onShopping(recipe.ingredients),
+                        ),
+                      ),
+                    );
                   },
-                  child: const Text(
-                    'Очистить готовое',
-                    style: TextStyle(color: muted, fontSize: 11),
+                );
+              }).toList(),
+            ),
+    );
+  }
+}
+
+class ShoppingPage extends StatelessWidget {
+  final List<ShoppingItem> items;
+  final Function(String) onAdd;
+  final Function(int) onToggle;
+  final Function(int) onDelete;
+
+  const ShoppingPage({
+    super.key,
+    required this.items,
+    required this.onAdd,
+    required this.onToggle,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final input = TextEditingController();
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        title: const Text('Список покупок'),
+        backgroundColor: Colors.white,
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: input,
+                    decoration: InputDecoration(
+                      hintText: 'Добавить продукт...',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onSubmitted: (value) {
+                      onAdd(value);
+                      input.clear();
+                    },
                   ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filled(
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.black,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () {
+                    onAdd(input.text);
+                    input.clear();
+                  },
+                  icon: const Icon(Icons.add),
                 ),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 12),
-        Expanded(
-          child: shopping.isEmpty
-              ? emptyState(
-                  'Пока ничего нет',
-                  'Добавь продукты вручную или из рецепта.',
-                  Icons.shopping_basket_outlined,
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                  itemCount: shopping.length,
-                  itemBuilder: (context, index) {
-                    final item = shopping[index];
-
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: line),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: CheckboxListTile(
+          Expanded(
+            child: items.isEmpty
+                ? const Center(child: Text('Список пока пуст'))
+                : ListView.builder(
+                    itemCount: items.length,
+                    itemBuilder: (context, index) {
+                      final item = items[index];
+                      return CheckboxListTile(
                         value: item.checked,
-                        onChanged: (value) {
-                          setState(() {
-                            item.checked = value ?? false;
-                          });
-                        },
+                        activeColor: Colors.black,
                         title: Text(
                           item.name,
                           style: TextStyle(
                             decoration: item.checked
                                 ? TextDecoration.lineThrough
                                 : null,
-                            color: item.checked ? muted : ink,
                           ),
                         ),
-                        activeColor: ink,
+                        onChanged: (_) => onToggle(index),
                         secondary: IconButton(
-                          onPressed: () {
-                            setState(() {
-                              shopping.removeAt(index);
-                            });
-                          },
-                          icon: const Icon(
-                            Icons.close,
-                            color: muted,
-                            size: 19,
-                          ),
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () => onDelete(index),
                         ),
-                      ),
-                    );
-                  },
-                ),
-        ),
-      ],
-    );
-  }
-
-  Widget emptyState(String title, String subtitle, IconData icon) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(30),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 48, color: muted),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 18,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: muted, height: 1.5),
-            ),
-          ],
-        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
       ),
     );
+  }
+}
+
+class AddRecipePage extends StatefulWidget {
+  final Function(Recipe) onSave;
+
+  const AddRecipePage({super.key, required this.onSave});
+
+  @override
+  State<AddRecipePage> createState() => _AddRecipePageState();
+}
+
+class _AddRecipePageState extends State<AddRecipePage> {
+  final title = TextEditingController();
+  final description = TextEditingController();
+  final image = TextEditingController();
+  final ingredients = TextEditingController();
+  final steps = TextEditingController();
+
+  String category = 'Завтраки';
+
+  final categories = ['Завтраки', 'Обед', 'Десерты', 'Напитки'];
+
+  @override
+  void dispose() {
+    title.dispose();
+    description.dispose();
+    image.dispose();
+    ingredients.dispose();
+    steps.dispose();
+    super.dispose();
+  }
+
+  void save() {
+    if (title.text.trim().isEmpty ||
+        ingredients.text.trim().isEmpty ||
+        steps.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Заполни название, ингредиенты и шаги')),
+      );
+      return;
+    }
+
+    widget.onSave(
+      Recipe(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        title: title.text.trim(),
+        category: category,
+        image: image.text.trim().isEmpty
+            ? 'https://images.unsplash.com/photo-1546549032-9571cd6b27df?w=800'
+            : image.text.trim(),
+        description: description.text.trim(),
+        ingredients: ingredients.text
+            .split('\n')
+            .where((item) => item.trim().isNotEmpty)
+            .toList(),
+        steps: steps.text
+            .split('\n')
+            .where((item) => item.trim().isNotEmpty)
+            .toList(),
+      ),
+    );
+
+    Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: tab == 2 ? shoppingPage() : recipePage(),
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        title: const Text('Новый рецепт'),
+        backgroundColor: Colors.white,
       ),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: paper,
-          border: Border(top: BorderSide(color: line)),
-        ),
-        child: BottomNavigationBar(
-          currentIndex: tab,
-          onTap: (value) {
-            setState(() {
-              tab = value;
-              if (value == 2) {
-                search = '';
-                category = 'Все';
-                searchController.clear();
-              }
-            });
-          },
-          backgroundColor: paper,
-          selectedItemColor: ink,
-          unselectedItemColor: muted,
-          selectedFontSize: 11,
-          unselectedFontSize: 11,
-          elevation: 0,
-          type: BottomNavigationBarType.fixed,
-          items: const [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.menu_book_outlined),
-              activeIcon: Icon(Icons.menu_book),
-              label: 'Рецепты',
+      body: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          const Text(
+            'Название рецепта',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: title,
+            decoration: const InputDecoration(
+              hintText: 'Например, домашняя пицца',
+              border: OutlineInputBorder(),
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.favorite_border),
-              activeIcon: Icon(Icons.favorite),
-              label: 'Избранное',
+          ),
+          const SizedBox(height: 16),
+          const Text('Описание', style: TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          TextField(
+            controller: description,
+            decoration: const InputDecoration(
+              hintText: 'Коротко о блюде',
+              border: OutlineInputBorder(),
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.shopping_bag_outlined),
-              activeIcon: Icon(Icons.shopping_bag),
-              label: 'Покупки',
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Ссылка на фотографию',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: image,
+            decoration: const InputDecoration(
+              hintText: 'https://...',
+              border: OutlineInputBorder(),
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Категория',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            value: category,
+            decoration: const InputDecoration(border: OutlineInputBorder()),
+            items: categories.map((item) {
+              return DropdownMenuItem(value: item, child: Text(item));
+            }).toList(),
+            onChanged: (value) {
+              if (value != null) setState(() => category = value);
+            },
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Ингредиенты',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: ingredients,
+            maxLines: 5,
+            decoration: const InputDecoration(
+              hintText: 'Каждый ингредиент с новой строки',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Приготовление',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: steps,
+            maxLines: 5,
+            decoration: const InputDecoration(
+              hintText: 'Каждый шаг с новой строки',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 24),
+          SizedBox(
+            height: 52,
+            child: ElevatedButton(
+              onPressed: save,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.black,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Сохранить рецепт'),
+            ),
+          ),
+        ],
       ),
     );
   }
